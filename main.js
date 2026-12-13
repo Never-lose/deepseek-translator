@@ -1,8 +1,8 @@
-const { app, BrowserWindow, clipboard, screen, globalShortcut, ipcMain, desktopCapturer, Tray, Menu, nativeImage, dialog, shell, net } = require('electron');
+const { app, BrowserWindow, screen, globalShortcut, ipcMain, desktopCapturer, Tray, Menu, nativeImage, dialog, shell, net } = require('electron');
 
 app.disableHardwareAcceleration();
 
-const { execFile, spawn } = require('child_process');
+const { execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const Tesseract = require('tesseract.js');
@@ -12,8 +12,6 @@ const os = require('os');
 const SYSTEM32 = process.env.SystemRoot ? path.join(process.env.SystemRoot, 'System32') : 'C:\\Windows\\System32';
 const POWERSHELL_EXE = path.join(SYSTEM32, 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 
-const isPackaged = app.isPackaged;
-const RESOURCE_PATH = isPackaged ? process.resourcesPath : __dirname;
 
 // 🛡️ 崩溃日志
 const crashLogPath = path.join(os.homedir(), 'Desktop', 'deepseek_crash_log.txt');
@@ -80,24 +78,31 @@ function checkUpdate() {
     request.end();
 }
 
-//  剪贴板复制触发
-function triggerCopy() {
-    // 优先尝试 PowerShell
-    const ps = spawn(POWERSHELL_EXE, [
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', 
-        `Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('^c')`
-    ], { cwd: os.tmpdir() });
+let selecting = false;
 
-    ps.on('error', () => runVbsFallback());
-    ps.on('close', (code) => { if (code !== 0) runVbsFallback(); });
-
-    // 失败回退 VBS
-    const runVbsFallback = () => {
-        const vbsPath = path.join(RESOURCE_PATH, 'copy.vbs');
-        if (fs.existsSync(vbsPath)) {
-            execFile('cscript', ['//Nologo', vbsPath], { cwd: RESOURCE_PATH }, () => {});
-        }
-    };
+function translateSelection() {
+    if (selecting) return;
+    const script = fs.readFileSync(path.join(__dirname, 'selection.ps1'), 'utf8');
+    selecting = true;
+    execFile(POWERSHELL_EXE, ['-NoProfile', '-NonInteractive', '-STA', '-Command', script],
+        { cwd: os.tmpdir(), windowsHide: true, timeout: 6500, encoding: 'utf8' },
+        (error, stdout) => {
+            selecting = false;
+            const text = (stdout || "").trim();
+            if (error || !text) {
+                let message = '没有读到文字，请选中后松开快捷键，并保持原窗口在前台。';
+                if (error?.killed) message = '读取选区超时，请重新选择，或使用截图识别。';
+                else if (error) message = '取词程序异常退出（' + (error.code ?? '未知') + '），请重试。';
+                mainWindow.webContents.send('selection-error', message);
+                showWindowAndTranslate('', true);
+                return;
+            }
+            if (text.length > 3000) {
+                dialog.showErrorBox('选区过长', '请选取不超过 3000 个字符后再试。');
+                return;
+            }
+            showWindowAndTranslate(text);
+        });
 }
 
 let mainWindow, dashboardWindow, screenshotWindow, settingsWindow;
@@ -159,10 +164,10 @@ function loadConfig() {
 
 function createMainWindow() {
     mainWindow = new BrowserWindow({
-        width: 340, height: 200, 
+        width: 384, height: 200,
         frame: false, 
         alwaysOnTop: true, 
-        resizable: false, 
+        resizable: false,
         skipTaskbar: true,
         transparent: true, 
         backgroundColor: '#00000000', // 全透明背景
@@ -225,7 +230,7 @@ ipcMain.on('resize-main-window', (event, contentHeight) => {
         const bounds = mainWindow.getBounds();
         const display = screen.getDisplayNearestPoint({ x: bounds.x, y: bounds.y });
         const workArea = display.workArea;
-        const width = 340;
+        const width = 384;
         const newHeight = parseInt(contentHeight);
         const currentCenterY = bounds.y + (bounds.height / 2);
         let newY = Math.round(currentCenterY - (newHeight / 2));
@@ -249,19 +254,44 @@ function createDashboardWindow() {
     dashboardWindow.on('closed', () => { dashboardWindow = null; });
 }
 
+function showSettingsWindow(win) {
+    if (win.isDestroyed()) return;
+    if (win.isMinimized()) win.restore();
+    // 避免置顶的翻译弹窗遮住设置页。
+    if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) mainWindow.hide();
+    win.show();
+    win.focus();
+    // Windows may consume the first show request when launched hidden.
+    setImmediate(() => {
+        if (!win.isDestroyed() && !win.isVisible() && !win.isMinimized()) {
+            win.show();
+            win.focus();
+        }
+    });
+}
+
 function createSettingsWindow() {
-    if (settingsWindow && !settingsWindow.isDestroyed()) { settingsWindow.focus(); return; }
-    settingsWindow = new BrowserWindow({
-        width: 400, height: 580, title: "设置", autoHideMenuBar: true, resizable: false, 
+    if (settingsWindow && !settingsWindow.isDestroyed()) {
+        showSettingsWindow(settingsWindow);
+        return;
+    }
+    const win = new BrowserWindow({
+        width: 468, height: 580, title: "设置", autoHideMenuBar: true, resizable: false,
+        show: false,
         icon: fs.existsSync(ICON_PATH) ? ICON_PATH : null,
         webPreferences: { nodeIntegration: true, contextIsolation: false }
     });
-    settingsWindow.loadFile('settings.html');
-    settingsWindow.on('closed', () => { settingsWindow = null; });
+    settingsWindow = win;
+    win.on('closed', () => { if (settingsWindow === win) settingsWindow = null; });
+    win.loadFile(path.join(__dirname, 'settings.html')).then(() => showSettingsWindow(win)).catch(error => {
+        if (win.isDestroyed()) return;
+        win.destroy();
+        dialog.showErrorBox('无法加载设置页', error.message);
+    });
 }
 
 ipcMain.on('resize-settings-window', (event, contentHeight) => {
-    if (settingsWindow) settingsWindow.setContentSize(400, contentHeight);
+    if (settingsWindow) settingsWindow.setContentSize(452, contentHeight);
 });
 
 function updateAutoLaunch(isEnabled) {
@@ -275,20 +305,7 @@ function applyConfig() {
     updateAutoLaunch(config.autoLaunch);
 
     if (config.shortcutTranslate) {
-        globalShortcut.register(config.shortcutTranslate, () => {
-            clipboard.clear();
-            triggerCopy();
-            let attempts = 0;
-            const checkTimer = setInterval(() => {
-                attempts++;
-                const text = clipboard.readText().trim();
-                if (text && text.length > 0) { 
-                    clearInterval(checkTimer); 
-                    showWindowAndTranslate(text); 
-                }
-                if (attempts >= 40) clearInterval(checkTimer); 
-            }, 50);
-        });
+        globalShortcut.register(config.shortcutTranslate, translateSelection);
     }
     if (config.shortcutOcr) {
         globalShortcut.register(config.shortcutOcr, () => startScreenshot());
@@ -424,7 +441,7 @@ function showWindowAndTranslate(text, isOcr = false) {
     const cursor = screen.getCursorScreenPoint();
     const display = screen.getDisplayNearestPoint(cursor);
     const workArea = display.workArea;
-    const width = 340; const height = 180; 
+    const width = 384; const height = 180;
     const x = Math.round(workArea.x + (workArea.width - width) / 2);
     const y = Math.round(workArea.y + (workArea.height - height) / 2);
     isPinned = true;
@@ -440,4 +457,4 @@ ipcMain.on('open-dashboard', () => { createDashboardWindow();  });
 ipcMain.on('open-settings', () => { createSettingsWindow();  });
 ipcMain.on('hide-window', () => mainWindow.hide());
 app.on('will-quit', () => { globalShortcut.unregisterAll(); if (ocrWorker) ocrWorker.terminate(); });
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); })

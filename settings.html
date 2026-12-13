@@ -1,206 +1,73 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <title>设置</title>
-    <style>
-        :root {
-            --primary: #2196F3;
-            --bg: #f8f9fa;
-            --card-bg: #ffffff;
-            --text: #333;
-            --text-sub: #666;
-            --border: #e0e0e0;
-        }
-
-        body.dark-mode {
-            --primary: #4fc3f7;
-            --bg: #1e1e1e;
-            --card-bg: #2d2d2d;
-            --text: #eee;
-            --text-sub: #aaa;
-            --border: #444;
-        }
-
-        body { 
-            margin: 0; padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background: var(--bg); color: var(--text); 
-            user-select: none;
-            overflow-y: auto; 
-            height: 100vh;
-            transition: background 0.3s;
-        }
-        
-        /* 滚动条 */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #bbb; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        body.dark-mode ::-webkit-scrollbar-thumb { background: #555; }
-
-        .container {
-            padding: 20px;
-            max-width: 480px;
-            margin: 0 auto;
-        }
-
-        /* 标题 */
-        .page-header { margin-bottom: 20px; text-align: center; }
-        .page-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
-        .page-subtitle { font-size: 12px; color: var(--text-sub); }
-
-        /* 卡片 */
-        .section-card {
-            background: var(--card-bg);
-            border-radius: 12px;
-            padding: 16px;
-            margin-bottom: 12px;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-            border: 1px solid var(--border);
-        }
-
-        .section-title {
-            font-size: 13px; font-weight: 700; color: var(--text-sub);
-            margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;
-        }
-
-        /* 引擎网格 */
-        .engine-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-        .engine-item {
-            background: var(--bg);
-            border: 2px solid transparent;
-            border-radius: 10px;
-            padding: 12px 6px; /* 稍微加大一点内边距 */
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s;
-            position: relative;
-        }
-        .engine-item:hover { transform: translateY(-2px); background: rgba(33, 150, 243, 0.05); }
-        .engine-item.active { border-color: var(--primary); background: rgba(33, 150, 243, 0.1); }
-        
-        .engine-icon { font-size: 22px; margin-bottom: 4px; display: block; }
-        .engine-name { font-size: 12px; font-weight: 600; }
-        
-        /* 标签样式 */
-        .engine-tag { 
-            font-size: 9px; padding: 1px 6px; border-radius: 8px; 
-            background: #e0e0e0; color: #555; margin-top: 4px; display: inline-block;
-            font-weight: 600;
-        }
-        .tag-free { background: #4CAF50; color: #fff; } /* 绿色免费 */
-        .tag-pro { background: #9c27b0; color: #fff; }
-        .tag-new { background: #ff9800; color: #fff; }
-
-        /* 引擎下方的小字说明 */
-        .engine-note {
-            font-size: 9px; color: #999; margin-top: 4px; 
-            transform: scale(0.9); white-space: nowrap;
-        }
-
-        /* 输入框 */
-        .input-group { margin-bottom: 12px; position: relative; }
-        .input-label-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 12px; font-weight: 600; }
-        .link-btn { color: var(--primary); text-decoration: none; cursor: pointer; font-size: 12px; }
-        
-        input[type="text"], input[type="password"] {
-            width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
-            font-size: 13px; background: var(--bg); color: var(--text); outline: none; box-sizing: border-box;
-            transition: border 0.2s;
-        }
-        input:focus { border-color: var(--primary); }
-
-        /* 开关行 */
-        .switch-row {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 10px 0; border-bottom: 1px dashed var(--border);
-        }
-        .switch-row:last-child { border-bottom: none; }
-        .switch-label { display: flex; flex-direction: column; }
-        .switch-title { font-size: 13px; font-weight: 600; }
-        .switch-desc { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
-
-        /* 子设置 */
-        .sub-settings { 
-            margin-left: 10px; padding-left: 15px; border-left: 2px solid var(--border); 
-            display: none; animation: slideDown 0.3s ease;
-        }
-        .sub-settings.visible { display: block; }
-        @keyframes slideDown { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
-
-        input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--primary); }
-
-        /* 快捷键 */
-        .shortcut-display {
-            background: var(--bg); border: 1px solid var(--border);
-            border-radius: 8px; padding: 8px; text-align: center;
-            font-family: monospace; font-weight: 700; color: var(--primary);
-            cursor: pointer; font-size: 13px;
-        }
-        .shortcut-display:hover { border-color: var(--primary); }
-
-        /* 保存按钮 */
-        .save-btn {
-            width: 100%; padding: 12px; border: none; border-radius: 10px;
-            background: var(--primary); color: #fff; font-size: 15px; font-weight: 700;
-            cursor: pointer; box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
-            transition: transform 0.1s; margin-top: 10px;
-        }
-        .save-btn:active { transform: scale(0.98); }
-
-        .engine-config-block { display: none; }
-        .engine-config-block.visible { display: block; animation: fadeIn 0.3s; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-
-        /* 底部信息 */
-        .footer-info {
-            text-align: center; margin-top: 25px; color: var(--text-sub); font-size: 11px; margin-bottom: 15px;
-            line-height: 1.8;
-        }
-        
-        /* 邮箱高级动画样式 */
-        .contact-link { 
-            display: inline-block; cursor: pointer; position: relative;
-            color: var(--text); border-bottom: 1px dotted var(--text-sub);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .contact-link:hover { color: var(--primary); border-bottom-color: var(--primary); }
-        
-        .footer-credit { opacity: 0.7; }
-        .gemini-link { color: var(--primary); text-decoration: none; font-weight: 600; cursor: pointer; transition: 0.2s; }
-        .gemini-link:hover { opacity: 0.8; text-decoration: underline; }
-    </style>
+    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="settings.css">
 </head>
-<body>
+<body class="settings">
 
 <div class="container">
     <div class="page-header">
-        <div class="page-title">⚙️ 偏好设置</div>
-        <div class="page-subtitle">Preferences</div>
+        <div class="page-title"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h5m4 0h7M4 17h9m4 0h3 M13 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>偏好设置</div>
+        <div class="page-subtitle">翻译与识别</div>
     </div>
 
     <div class="section-card">
         <div class="section-title">翻译引擎</div>
         <div class="engine-grid">
             <div class="engine-item" id="card-google" onclick="selectEngine('google')">
-                <span class="engine-icon">🌐</span>
+                <span class="engine-icon">G</span>
                 <div class="engine-name">Google</div>
-                <div class="engine-tag tag-free">免费</div>
-                <div class="engine-note">无需Key无限用</div>
+<div class="engine-note">免密钥</div>
             </div>
             <div class="engine-item" id="card-deepseek" onclick="selectEngine('deepseek')">
-                <span class="engine-icon">🐋</span>
+                <span class="engine-icon">D</span>
                 <div class="engine-name">DeepSeek</div>
-                <div class="engine-tag tag-pro">DeepSeek</div>
-                <div class="engine-note">需 API Key</div>
+<div class="engine-note">需 API Key</div>
             </div>
             <div class="engine-item" id="card-xiaomi" onclick="selectEngine('xiaomi')">
-                <span class="engine-icon">📱</span>
+                <span class="engine-icon">Mi</span>
                 <div class="engine-name">Xiaomi</div>
-                <div class="engine-tag tag-new">MIMO</div>
-                <div class="engine-note">需 API Key</div>
+<div class="engine-note">需 API Key</div>
             </div>
+            <button type="button" class="engine-item" id="card-custom" onclick="selectEngine('custom')">
+                <span class="engine-icon">＋</span>
+                <span class="engine-name">自定义</span>
+                <span class="engine-note">兼容接口</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="custom-settings" class="section-card engine-config-block">
+        <div class="section-title">自定义模型</div>
+        <div class="switch-desc">支持 OpenAI Chat Completions 协议。选中的文字会发送到下方地址。</div>
+        <div class="input-group">
+            <label for="customUrl">接口地址</label>
+            <input id="customUrl" type="url" placeholder="https://api.example.com/v1" spellcheck="false">
+            <div class="switch-desc">可填基础地址或完整的 /chat/completions 地址</div>
+        </div>
+        <div class="input-group">
+            <label for="customModel">模型名称</label>
+            <input id="customModel" type="text" placeholder="填写服务商提供的模型 ID" spellcheck="false">
+        </div>
+        <div class="input-group">
+            <label for="customKey">API Key（可选）</label>
+            <input id="customKey" type="password" autocomplete="off" placeholder="无需密钥时留空">
+            <div class="switch-desc">密钥保存在本机配置文件中。远程服务请使用 HTTPS。</div>
+        </div>
+        <div class="switch-row">
+            <button type="button" id="testCustom">测试连接</button>
+            <span id="customStatus" role="status"></span>
+        </div>
+        <div class="switch-row">
+            <label for="customMode">编程翻译</label>
+            <select id="customMode"><option value="always">始终开启</option><option value="smart">智能判断</option></select>
+        </div>
+        <div class="switch-row" id="customExplainRow">
+            <label for="customExplain">解释代码逻辑</label>
+            <input type="checkbox" id="customExplain">
         </div>
     </div>
 
@@ -216,7 +83,7 @@
         
         <div class="switch-row" style="border-bottom: none; padding-bottom: 5px;">
             <div class="switch-label">
-                <span class="switch-title">👨‍💻 始终开启编程翻译</span>
+                <span class="switch-title">始终开启编程翻译</span>
                 <span class="switch-desc">强制使用编程词库</span>
             </div>
             <input type="radio" name="dsCodeMode" id="dsCodeAlways" value="always">
@@ -224,7 +91,7 @@
 
         <div class="switch-row" style="padding-top: 5px;">
             <div class="switch-label">
-                <span class="switch-title">🧠 智能编程翻译</span>
+                <span class="switch-title">智能编程翻译</span>
                 <span class="switch-desc">自动感应代码上下文</span>
             </div>
             <input type="radio" name="dsCodeMode" id="dsCodeSmart" value="smart">
@@ -233,7 +100,7 @@
         <div id="dsCodeExplainGroup" class="sub-settings">
             <div class="switch-row" style="border:none;">
                 <div class="switch-label">
-                    <span class="switch-title">🧩 代码逻辑解释</span>
+                    <span class="switch-title">代码逻辑解释</span>
                     <span class="switch-desc">分析长句逻辑功能</span>
                 </div>
                 <input type="checkbox" id="dsEnableCodeExplain">
@@ -253,7 +120,7 @@
         
         <div class="switch-row" style="border-bottom: none; padding-bottom: 5px;">
             <div class="switch-label">
-                <span class="switch-title">👨‍💻 始终开启编程翻译</span>
+                <span class="switch-title">始终开启编程翻译</span>
                 <span class="switch-desc">强制使用编程词库</span>
             </div>
             <input type="radio" name="miCodeMode" id="miCodeAlways" value="always">
@@ -261,7 +128,7 @@
 
         <div class="switch-row" style="padding-top: 5px;">
             <div class="switch-label">
-                <span class="switch-title">🧠 智能编程翻译</span>
+                <span class="switch-title">智能编程翻译</span>
                 <span class="switch-desc">AI 自动判断是否为代码</span>
             </div>
             <input type="radio" name="miCodeMode" id="miCodeSmart" value="smart">
@@ -270,7 +137,7 @@
         <div id="miCodeExplainGroup" class="sub-settings">
             <div class="switch-row" style="border:none;">
                 <div class="switch-label">
-                    <span class="switch-title">🧩 代码逻辑解释</span>
+                    <span class="switch-title">代码逻辑解释</span>
                     <span class="switch-desc">分析长句逻辑功能</span>
                 </div>
                 <input type="checkbox" id="miEnableCodeExplain">
@@ -281,7 +148,7 @@
 
 
     <div class="section-card">
-        <div class="section-title">快捷键 & 常规</div>
+        <div class="section-title">快捷键与常规</div>
         <div class="input-group">
             <div class="input-label-row"><label>划词翻译</label></div>
             <input type="text" id="shortcutTranslate" class="shortcut-display" readonly />
@@ -292,22 +159,22 @@
         </div>
         <div class="switch-row" style="margin-top: 10px;">
             <div class="switch-label">
-                <span class="switch-title">🚀 开机自启</span>
+                <span class="switch-title">开机自启</span>
                 <span class="switch-desc">跟随系统启动自动运行</span>
             </div>
             <input type="checkbox" id="autoLaunch">
         </div>
         <div class="input-group" style="margin-top: 10px;">
-        <div class="input-label-row"><label>🎨 界面主题</label></div>
-        <select id="themeSelect" style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);">
-        <option value="light">☀️ 明亮主题 (Light)</option>
-        <option value="dark">🌙 暗色主题 (Dark)</option>
-        <option value="transparent">💧 透明磨砂 (Glass)</option>
+        <div class="input-label-row"><label>界面主题</label></div>
+        <select id="themeSelect" style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);">
+        <option value="light">浅色</option>
+        <option value="dark">深色</option>
+        <option value="transparent">透明弹窗</option>
             </select>
         </div>  
     </div>
 
-    <button id="btnSave" class="save-btn">保存配置</button>
+<div class="save-bar">    <button id="btnSave" class="save-btn">保存设置</button></div>
 
     <div class="footer-info">
         <div style="margin-bottom: 8px;">

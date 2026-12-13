@@ -17,23 +17,29 @@
 
         #bg-mask {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.3); 
+            background: rgba(13, 15, 41, 0.44);
             z-index: 10; pointer-events: none;
         }
 
         #selection {
             position: absolute; display: none; z-index: 20;
-            border: 1px solid #2196F3; 
+            border: 1px solid #f8f9ff;
             background: transparent;
-            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.3); 
+            box-shadow: 0 0 0 2px #675bf6, 0 0 0 9999px rgba(13, 15, 41, 0.44);
         }
 
         #size-tip {
-            position: absolute; top: -25px; left: 0;
-            background: #2196F3; color: white; padding: 2px 6px;
-            font-size: 12px; border-radius: 3px; font-family: sans-serif;
+            position: absolute; top: -34px; left: 0;
+            background: #38327b; color: white; padding: 4px 10px; border: 1px solid #aca5ff;
+            font-size: 12px; border-radius: 7px; font-family: Consolas, monospace;
             white-space: nowrap; pointer-events: none;
             box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        #selection::after {
+            content: ""; position: absolute; inset: -4px; pointer-events: none;
+            --corner: radial-gradient(circle, white 0 2px,#6256e8 2px 4px,transparent 4px);
+            background: var(--corner) left top, var(--corner) right top, var(--corner) left bottom, var(--corner) right bottom;
+            background-repeat: no-repeat; background-size: 8px 8px;
         }
     </style>
 </head>

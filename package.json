@@ -1,6 +1,6 @@
 {
   "name": "AI-translator",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "AI 翻译助手",
   "main": "main.js",
   "scripts": {
@@ -10,20 +10,36 @@
   "author": "YourName",
   "license": "ISC",
   "devDependencies": {
-    "electron": "^33.0.0",
-    "electron-builder": "^24.9.1"
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12"
   },
   "dependencies": {
-    "tesseract.js": "^5.1.0"
+    "tesseract.js": "^7.0.0"
   },
- "build": {
-  "asar": false,
-  "files": [
-    "**/*",
-    "build/**/*"
-  ],
-  "extraResources": [
-    { "from": "tessdata", "to": "tessdata" }
-  ]
-}
+  "build": {
+    "asar": false,
+    "files": [
+      "*.js",
+      "*.html",
+      "*.css",
+      "*.svg",
+      "*.ps1",
+      "*.vbs",
+      "build/icon.ico",
+      "assets/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "tessdata",
+        "to": "tessdata"
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
 }

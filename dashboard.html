@@ -1,162 +1,17 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <title>单词复习本</title>
-    <style>
-        body { 
-            font-family: "Segoe UI", sans-serif; padding: 20px; 
-            background: #f5f7fa; color: #333; transition: all 0.3s;
-        }
-        .header-area { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        h1 { margin: 0; color: #2c3e50; transition: color 0.3s; }
-        .action-btns { display: flex; gap: 10px; align-items: center; }
-        .btn { padding: 8px 15px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: bold; display: flex; align-items: center; gap: 5px; transition: all 0.2s; }
-        .btn-export { background: #e0f7fa; color: #006064; border: 1px solid #b2ebf2; }
-        .btn-export:hover { background: #b2ebf2; }
-        .btn-import { background: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; }
-        .btn-import:hover { background: #c8e6c9; }
-        .toolbar { display: flex; gap: 10px; margin-bottom: 15px; padding: 10px; background: #fff; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.03); align-items: center; }
-        .sort-label { font-size: 13px; font-weight: bold; color: #666; margin-right: 5px; }
-        .btn-pill { padding: 5px 12px; border: 1px solid #eee; background: #fff; border-radius: 20px; font-size: 12px; color: #555; cursor: pointer; transition: all 0.2s; }
-        .btn-pill:hover { background: #f0f0f0; }
-        .btn-pill.active { background: #2196F3; color: white; border-color: #2196F3; }
-        .btn-toggle-eye { background: #fff3e0; color: #e65100; border: 1px solid #ffe0b2; }
-        .btn-toggle-eye:hover { background: #ffe0b2; }
-        .btn-toggle-eye.active { background: #ef6c00; color: white; border-color: #ef6c00; }
-        .stats-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
-        .stat-card { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); text-align: center; transition: all 0.3s; }
-        .stat-num { font-size: 24px; font-weight: bold; color: #2196F3; }
-        .stat-label { font-size: 12px; color: #7f8c8d; margin-top: 5px; }
-        table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05); transition: background 0.3s; }
-        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; transition: border-color 0.3s; }
-        th { background: #fafafa; font-weight: bold; color: #555; transition: background 0.3s, color 0.3s; white-space: nowrap; }
-        tr:hover { background: #f9f9f9; }
-        .speak-btn-table { cursor: pointer; color: #999; margin-left: 5px; font-size: 14px; transition: color 0.2s; vertical-align: middle; display: inline-block; }
-        .speak-btn-table:hover { color: #2196F3; transform: scale(1.1); }
-        .phonetic-col { color: #7f8c8d; font-family: "Lucida Sans Unicode", sans-serif; font-size: 13px; }
-        .coding-col { color: #9c27b0; font-family: Consolas, monospace; font-size: 13px; }
-        .no-coding { color: #ccc; font-style: italic; }
-        .btn-delete { background: transparent; border: none; cursor: pointer; font-size: 16px; opacity: 0.6; transition: 0.2s; }
-        .btn-delete:hover { opacity: 1; transform: scale(1.2); }
-        .masked-text { filter: blur(5px); opacity: 0.5; user-select: none; transition: all 0.3s; cursor: pointer; }
-        .masked-text:hover { filter: blur(3px); opacity: 0.8; }
-        .revealed { filter: none; opacity: 1; }
-        body.dark-mode { background: #121212; color: #eee; }
-        body.dark-mode h1 { color: #fff; }
-        body.dark-mode .toolbar { background: #1e1e1e; box-shadow: 0 2px 5px rgba(255,255,255,0.05); }
-        body.dark-mode .sort-label { color: #aaa; }
-        body.dark-mode .btn-pill { background: #2d2d2d; border-color: #444; color: #ccc; }
-        body.dark-mode .btn-pill:hover { background: #3d3d3d; }
-        body.dark-mode .btn-pill.active { background: #2196F3; color: white; }
-        body.dark-mode .stat-card { background: #1e1e1e; color: #eee; box-shadow: 0 2px 5px rgba(255,255,255,0.05); }
-        body.dark-mode .stat-label { color: #aaa; }
-        body.dark-mode table { background: #1e1e1e; }
-        body.dark-mode th { background: #252526; color: #ccc; border-bottom-color: #333; }
-        body.dark-mode td { border-bottom-color: #333; }
-        body.dark-mode tr:hover { background: #2d2d2d; }
-        body.dark-mode .btn-export { background: #004d40; color: #b2dfdb; border-color: #00695c; }
-        body.dark-mode .btn-import { background: #1b5e20; color: #c8e6c9; border-color: #2e7d32; }
-        body.dark-mode .coding-col { color: #ce93d8; }
-        /* 编程含义单元格容器 */
-        .coding-container {
-            position: relative;
-            cursor: help;
-        }
-
-        /* 隐藏超出部分，显示省略号 */
-        .coding-text-truncate {
-            display: inline-block;
-            max-width: 100%;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            vertical-align: middle;
-        }
-
-        /* 通用 Tooltip 容器 */
-            .tooltip-container {
-                position: relative;
-                cursor: help;
-            }
-
-            /* 文本截断显示 */
-            .text-truncate {
-                display: inline-block;
-                max-width: 100%;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-                vertical-align: middle;
-            }
-
-            /* 炫酷通用浮层 */
-        .custom-tooltip {
-            visibility: hidden;
-            opacity: 0;
-            position: absolute;
-            left: 0;
-            bottom: 125%; 
-            width: 280px;
-            padding: 12px;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(12px);
-            color: #333;
-            font-size: 13px;
-            line-height: 1.6;
-            border-radius: 10px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.4);
-            z-index: 999;
-            transform: translateY(10px);
-            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-            word-break: break-all;
-            white-space: normal;
-        }
-
-        .custom-tooltip::after {
-            content: "";
-            position: absolute;
-            top: 100%;
-            left: 20px;
-            border-width: 8px;
-            border-style: solid;
-            border-color: rgba(255, 255, 255, 0.95) transparent transparent transparent;
-        }
-
-        .tooltip-container:hover .custom-tooltip {
-            visibility: visible;
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        /* 深色模式适配 */
-        body.dark-mode .custom-tooltip {
-            background: rgba(40, 40, 42, 0.95);
-            color: #eee;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        body.dark-mode .custom-tooltip::after {
-            border-color: rgba(40, 40, 42, 0.95) transparent transparent transparent;
-        }
-        .dashboard-wrapper {
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-
-/* 调整表格行高，让全屏下不显得拥挤 */
-tr {
-    height: 60px; /* 增加行高 */
-}
-    </style>
+    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="dashboard.css">
 </head>
-<body>
+<body class="dashboard">
     <div class="header-area">
-        <h1>📊 单词复习本</h1>
+        <h1><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>单词复习本</h1>
         <div class="action-btns">
-            <button class="btn btn-import" id="btn-import">📂 导入数据</button>
-            <button class="btn btn-export" id="btn-export">💾 导出备份</button>
+            <button class="btn btn-import" id="btn-import"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>导入数据</button>
+            <button class="btn btn-export" id="btn-export"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>导出备份</button>
         </div>
     </div>
     <div class="stats-container">
@@ -165,11 +20,11 @@ tr {
         <div class="stat-card"><div class="stat-num" id="top-word">-</div><div class="stat-label">最常查询</div></div>
     </div>
     <div class="toolbar">
-        <span class="sort-label">排序:</span>
-        <button id="sort-time" class="btn-pill active" onclick="changeSort('time')">🕒 时间</button>
-        <button id="sort-count" class="btn-pill" onclick="changeSort('count')">🔥 频率</button>
+        <label class="search"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/></svg><input type="search" id="query" aria-label="搜索单词" placeholder="搜索单词"></label>
+        <button id="sort-time" class="btn-pill active" onclick="changeSort('time')">最近查询</button>
+        <button id="sort-count" class="btn-pill" onclick="changeSort('count')">查询次数</button>
         <div style="flex:1"></div>
-        <button id="btn-toggle-mask" class="btn-pill btn-toggle-eye" onclick="toggleMask()">👁️ 遮挡释义 (背单词)</button>
+        <button id="btn-toggle-mask" class="btn-pill btn-toggle-eye" onclick="toggleMask()">隐藏释义</button>
     </div>
     <table id="words-table">
         <thead>
@@ -177,10 +32,10 @@ tr {
                 <th width="15%">单词</th>
                 <th width="10%">音标</th>
                 <th width="25%">通用释义</th>
-                <th width="25%">💻 编程含义</th>
+                <th width="25%">编程含义</th>
                 <th width="8%">次数</th>
                 <th width="12%">最后查询</th>
-                <th width="5%" style="text-align:center;">🗑️</th>
+                <th width="5%" style="text-align:center;">操作</th>
             </tr>
         </thead>
         <tbody></tbody>
@@ -250,7 +105,7 @@ tr {
     }
 
     function loadData() {
-        if (!fs.existsSync(DB_PATH)) return;
+        if (!fs.existsSync(DB_PATH)) return renderTable();
         try {
             const db = JSON.parse(fs.readFileSync(DB_PATH, 'utf-8'));
             allWords = Object.keys(db).map(k => ({ word: k, ...db[k] }));
@@ -266,8 +121,10 @@ tr {
         } catch(e) {}
     }
 
+    document.getElementById('query').addEventListener('input', renderTable);
     function renderTable() {
-    let displayWords = [...allWords];
+    const query = document.getElementById('query').value.trim().toLowerCase();
+    let displayWords = allWords.filter(item => item.word.toLowerCase().includes(query));
     // 根据持久化的 currentSort 排序
     if (currentSort === 'time') { 
         displayWords.sort((a, b) => b.lastTime - a.lastTime); 
@@ -294,6 +151,11 @@ tr {
         return `<span>${shortText}</span>`;
     };
 
+    if (!displayWords.length) {
+        const message = query ? '没有匹配的单词，试试其他拼写' : '还没有单词，划词查询后会自动收录到这里';
+        tbody.innerHTML = '<tr><td class="empty" colspan="7">' + message + '</td></tr>';
+        return;
+    }
     tbody.innerHTML = displayWords.map(w => {
         const maskClass = isMasked ? 'masked-text' : '';
         const generalHtml = createSmartCell(w.general); // 通用释义也变帅
@@ -302,13 +164,13 @@ tr {
 
         return `
         <tr>
-            <td style="font-weight:bold;color:#2196F3">${w.word}<span class="speak-btn-table" onclick="speakWord('${w.word}')">🔊</span></td>
+            <td class="word">${w.word}<span class="speak-btn-table" onclick="speakWord('${w.word}')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg></span></td>
             <td class="phonetic-col">${w.phonetic || ''}</td>
             <td class="${maskClass}" onclick="this.classList.add('revealed')">${generalHtml}</td>
             <td class="${codingClass} ${maskClass}" onclick="this.classList.add('revealed')">${codingHtml}</td>
             <td>${w.count}</td>
-            <td style="font-size:12px;color:#999">${new Date(w.lastTime).toLocaleString()}</td>
-            <td style="text-align:center;"><button class="btn-delete" onclick="deleteWord('${w.word}')" title="删除">🗑️</button></td>
+            <td class="date">${new Date(w.lastTime).toLocaleString()}</td>
+            <td style="text-align:center;"><button class="btn-delete" onclick="deleteWord('${w.word}')" title="删除"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button></td>
         </tr>`}).join('');
 }
 
@@ -340,7 +202,7 @@ tr {
         isMasked = !isMasked;
         const btn = document.getElementById('btn-toggle-mask');
         btn.classList.toggle('active', isMasked);
-        btn.innerText = isMasked ? '🐵 已开启遮挡' : '👁️ 遮挡释义 (背单词)';
+        btn.innerText = isMasked ? '显示释义' : '隐藏释义';
         renderTable();
     }
 

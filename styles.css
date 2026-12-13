@@ -1,197 +1,83 @@
-/* [styles.css] 可拖动版 */
-body {
-    margin: 0; padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    height: 100vh;
-    overflow: hidden;
-    background: transparent;
-}
-
-/* 📦 弹窗容器 */
+body.index { overflow: hidden; background: transparent; }
 .my-ds-popup {
-    display: flex;
-    flex-direction: column;
-    height: calc(100vh - 20px); 
-    margin: 10px; 
-    box-sizing: border-box;
-    
-    background: #ffffff;
-    border-radius: 12px;
-    border: 1px solid rgba(0,0,0,0.08);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    
-    color: #333;
+    display: flex; flex-direction: column;
+    height: calc(100vh - 20px); margin: 10px;
+    border: 1px solid var(--line); border-radius: 18px;
+    background: var(--paper); box-shadow: 0 3px 10px #16163538;
     overflow: hidden;
-    position: relative;
 }
-
-/* 🌙 暗黑模式 */
-body.dark-mode .my-ds-popup {
-    background: #1e1e1e;
-    border-color: #333;
-    color: #e0e0e0;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+.transparent-mode .my-ds-popup {
+    background: rgba(16, 18, 38, .8);
+    border-color: #ffffff42;
+    --muted: #d8dafa; --line: #ffffff28;
+    --code-bg: #ffffff10; --soft: #aaaaff33;
 }
-
-/* 🔒 头部：拖拽核心区域 */
 .ds-header {
-    flex-shrink: 0;
-    padding: 16px 20px 10px;
-    background: #fafafa;
-    border-bottom: 1px solid #eee;
-    
-    display: flex;
-    flex-direction: column;
-    align-items: center; 
-    justify-content: center;
-    
-    /* 🚀 关键：允许拖拽窗口 */
+    flex: none; padding: 19px 20px 17px;
+    color: #fff; background: var(--scene);
+    text-shadow: 0 1px 4px #18113a55;
     -webkit-app-region: drag;
-    cursor: grab; /* 鼠标放上去变小手 */
 }
-body.dark-mode .ds-header { background: #252526; border-bottom-color: #333; }
-
-/* 头部激活状态 */
-.ds-header:active {
-    cursor: grabbing; /* 抓住时变紧握手 */
+.header-top-row, .ds-footer, .footer-icons { display: flex; align-items: center; gap: 7px; }
+.ds-word-title, .ds-word-title-small {
+    font-size: 26px; line-height: 1.25; font-weight: 700;
+    letter-spacing: -.5px; overflow-wrap: anywhere;
+    max-height: 3.75em; overflow: hidden;
 }
-
-.header-top-row {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px; 
-    width: 100%;
-}
-
-/* 📜 内容区域 */
+.ds-word-title-small { font-size: 17px; }
+.ds-phonetic-row { display: block; color: #eeedff; margin-top: 4px; font: 14px/1.5 "Segoe UI"; }
 .ds-content {
-    flex: 1;
-    overflow-y: auto;
-    padding: 15px 24px;
-    font-size: 15px;
-    line-height: 1.7;
-    /* 确保内容区不能拖拽，方便复制文字 */
-    -webkit-app-region: no-drag; 
+    overflow: auto; overflow-wrap: anywhere; padding: 18px 20px;
+    font-size: 15px; line-height: 1.72; scrollbar-width: thin;
 }
-
-.ds-content::-webkit-scrollbar { width: 4px; }
-.ds-content::-webkit-scrollbar-thumb { background: #d0d0d0; border-radius: 2px; }
-.ds-content::-webkit-scrollbar-track { background: transparent; }
-body.dark-mode .ds-content::-webkit-scrollbar-thumb { background: #444; }
-
-/* 🔒 底部 */
+.ds-section + .ds-section { margin-top: 16px; }
+.ds-section-header { margin-bottom: 7px; }
+.ds-tag { font-weight: 650; font-size: 12px; color: var(--accent); }
+.ds-tag { display: inline-flex; align-items: center; gap: 7px; letter-spacing: .5px; }
+.ds-tag::before {
+    content: 'Aa'; font: 700 12px/20px "Segoe UI"; text-align: center;
+    width: 25px; background: var(--soft); border-radius: 6px; letter-spacing: 0;
+}
+.tag-coding::before { content: '</>'; background: var(--code-bg); font: 600 12px/20px Consolas; }
+.tag-coding { color: var(--code); }
+.ds-coding-block, .markdown-body pre {
+    background: var(--code-bg); padding: 10px 12px;
+    border-radius: 10px; font-size: 14px; line-height: 1.85;
+}
+.markdown-body { font-size: 14px; }
+.markdown-body > :first-child { margin-top: 0; }
+.markdown-body > :last-child { margin-bottom: 0; }
+.markdown-body :is(ol,ul) { padding-left: 1.4em; }
+.markdown-body :is(strong,a) { color: var(--accent); }
+.markdown-body code { font: 13px/1.65 Consolas, monospace; color: var(--code); }
+.markdown-body pre { white-space: pre-wrap; }
 .ds-footer {
-    flex-shrink: 0;
-    padding: 12px 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #fff;
-    border-top: 1px solid #f0f0f0;
-    /* 底部也要禁止拖拽，防止点不到按钮 */
-    -webkit-app-region: no-drag; 
+    flex: none; justify-content: space-between; padding: 8px 12px 8px 20px;
+    color: var(--muted); border-top: 1px solid var(--line); font-size: 12px;
 }
-body.dark-mode .ds-footer { background: #1e1e1e; border-top-color: #333; }
-
-/* 字体排版 */
-.ds-word-title { 
-    font-size: 22px; 
-    font-weight: 800; 
-    color: #111; 
-    letter-spacing: -0.5px;
-    white-space: pre-wrap; 
-    word-break: break-word;
-    text-align: center;
-    line-height: 1.2;
-}
-
-.ds-word-title-small { 
-    font-size: 14px; color: #555; font-weight: 600;
-}
-
-.ds-phonetic-row { 
-    font-family: "Lucida Sans Unicode", sans-serif; 
-    font-size: 13px; color: #888;
-    margin-top: 6px;
-    text-align: center; 
-    width: 100%;
-}
-
-/* 标签与内容 */
-.ds-section { margin-bottom: 12px; }
-.ds-section-header { display: flex; align-items: center; margin-bottom: 6px; }
-.ds-tag { 
-    display: inline-block; padding: 2px 8px; border-radius: 6px; 
-    font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
-}
-.tag-general { background: #e3f2fd; color: #1976d2; }
-.tag-coding { background: #f3e5f5; color: #7b1fa2; }
-.ds-coding-block { 
-    background-color: #f6f8fa; padding: 10px 12px; border-radius: 8px; 
-    font-size: 13px; color: #24292e; border-left: 4px solid #9c27b0; margin-top: 4px;
-}
-
-
-
-/* Markdown 内容基础样式 */
-.markdown-body {
-    line-height: 1.6;
-    word-wrap: break-word;
-}
-
-.markdown-body p {
-    margin-bottom: 10px;
-}
-
-.markdown-body ul, .markdown-body ol {
-    padding-left: 20px;
-    margin-bottom: 10px;
-}
-
-.markdown-body li {
-    margin-bottom: 4px;
-}
-
-.markdown-body strong {
-    color: #2196F3; /* 让加粗部分颜色更醒目 */
-}
-
-body.dark-mode .markdown-body strong {
-    color: #4fc3f7;
-}
-
-/* 针对你图片中的代码解析块进行优化 */
-.ds-text.markdown-body {
-    font-size: 14px;
-}
-
-/* 暗黑模式 */
-body.dark-mode .ds-word-title { color: #fff; }
-body.dark-mode .ds-word-title-small { color: #aaa; }
-body.dark-mode .tag-general { background: #1565c0; color: #fff; }
-body.dark-mode .tag-coding { background: #6a1b9a; color: #fff; }
-body.dark-mode .ds-coding-block { background-color: #2d2d2d; color: #ccc; border-left-color: #ba68c8; }
-
-/* 底部按钮 */
-.footer-left { font-size: 11px; color: #aaa; font-weight: 500; }
-.footer-icons { display: flex; gap: 16px; }
-.icon-btn { 
-    cursor: pointer; opacity: 0.5; font-size: 16px; transition: 0.2s; 
-    display: flex; align-items: center; justify-content: center;
-    
-    /* 🚀 关键：禁止拖拽按钮，否则点击事件会被拖拽拦截 */
-    -webkit-app-region: no-drag; 
-}
-.icon-btn:hover { opacity: 1; transform: scale(1.15); }
-.icon-btn.pinned { 
-    color: #ff5252 !important; /* 变成鲜红色，代表“固定” */
-    opacity: 1; 
-    transform: rotate(45deg) scale(1.2); /* 旋转并稍微放大 */
-}
-
-/* 悬停时的过渡效果 */
+.footer-left b { color: var(--accent); font-weight: 600; }
 .icon-btn {
-    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    display: grid; place-items: center; flex: none;
+    width: 32px; height: 32px; border-radius: 9px;
+    color: var(--muted); -webkit-app-region: no-drag;
 }
-.icon-close:hover { color: #ff5252; }
+.icon-btn:hover, .icon-btn.pinned { color: var(--accent); background: var(--soft); }
+.header-top-row .icon-btn { color: white; background: #34308666; border: 1px solid #ffffff38; border-radius: 50%; }
+.header-top-row .icon-btn:hover { background: #40368dcc; }
+.icon-close:hover { color: #bc3742; background: #ffe6e7; }
+#btn-read-sentence { display: none; }
+
+.transparent-mode .ds-header { background: linear-gradient(110deg,#5252bf66,transparent); }
+.transparent-mode .ds-phonetic-row { color: var(--ink); }
+.ds-footer .icon-btn.pinned { color: white; background: var(--primary); }
+.ds-footer .icon-btn.pinned:hover { filter: brightness(1.15); }
+.ds-word-title { text-shadow: 0 1px 4px #191642aa, 0 0 10px #19164270; }
+
+.ds-header:has(.ds-word-title) { background-size: auto, min(65%, 235px) auto, auto; }
+.header-top-row .ds-word-title { max-width: calc(100% - 42px); text-wrap: balance; }
+.header-top-row .icon-btn { box-shadow: 0 1px 5px #21224630; }
+
+.ds-content > div[style*="color:#999"] { color: var(--muted) !important; }
+.ds-content > div[style*="color:#ff5252"] { overflow-wrap: anywhere; }
+.markdown-body pre { border: 1px solid var(--line); }
+.markdown-body :is(h1,h2,h3) { font-size: 16px; line-height: 1.45; }

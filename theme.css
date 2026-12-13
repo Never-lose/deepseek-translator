@@ -1,0 +1,60 @@
+body {
+    --bg: #f4f5fc;
+    --paper: #fff;
+    --ink: #1c213b;
+    --muted: #626987;
+    --line: #e2e5f2;
+    --accent: #5145c5;
+    --soft: #eeedff;
+    --code: #186979;
+    --code-bg: #edf8fa;
+    --shadow: 0 5px 16px #34378008, 0 1px 2px #34378008;
+    --primary: linear-gradient(115deg,#5655db,#7050d2);
+    --sky: #4742b0;
+    --scene: linear-gradient(90deg,var(--sky) 12%,transparent 85%),url("horizon.svg") right bottom / auto 100% no-repeat,linear-gradient(125deg,var(--sky),#827bea);
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.55 "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    accent-color: var(--accent);
+    scrollbar-color: var(--line) transparent;
+    scrollbar-width: thin;
+}
+body.dark-mode, body.transparent-mode {
+    color-scheme: dark;
+    --bg: #101220;
+    --paper: #1c2033;
+    --ink: #f1f2ff;
+    --muted: #afb6d0;
+    --line: #333951;
+    --accent: #b8b3ff;
+    --soft: #31315a;
+    --code: #87dddf;
+    --code-bg: #1b343f;
+    --sky: #222459;
+}
+*, *::before, *::after { box-sizing: border-box; }
+button, select, input { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+button { border: 0; background: none; padding: 0; }
+button, input { transition: background .15s, color .15s, border-color .15s; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+svg {
+    width: 17px; height: 17px; flex: none;
+    stroke: currentColor; stroke-width: 1.7;
+    stroke-linecap: round; stroke-linejoin: round;
+    fill: none; pointer-events: none; vertical-align: middle;
+}
+::selection { color: var(--ink); background: var(--soft); }
+.page-title, h1 { display: flex; align-items: center; gap: 12px; margin: 0; letter-spacing: -.5px; }
+.page-title svg, h1 svg {
+    color: white; background: var(--primary); box-shadow: 0 4px 10px #5145c52b;
+    padding: 9px; width: 38px; height: 38px; border-radius: 12px;
+}
+
+html { scrollbar-width: thin; scrollbar-color: #8484aa66 transparent; }
+input::placeholder { color: var(--muted); opacity: .88; }
+button:active { filter: brightness(.93); }
+@media (prefers-reduced-motion: reduce) {
+    *, *::after, *::before { transition: none !important; }
+}

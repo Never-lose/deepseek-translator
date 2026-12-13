@@ -10,6 +10,13 @@ function hasChinese(text) {
 const USER_DATA_PATH = ipcRenderer.sendSync('get-user-data-path');
 const CONFIG_PATH = path.join(USER_DATA_PATH, 'config.json');
 const DB_PATH = path.join(USER_DATA_PATH, 'words.json');
+const customApi = require('./custom-api');
+
+function escapeText(value) {
+    return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+}
+
 const container = document.getElementById('app-container');
 
 // 读取配置
@@ -85,6 +92,10 @@ document.addEventListener('keydown', (event) => {
 });
 
 // --- OCR 事件 ---
+ipcRenderer.on('selection-error', (event, message) => {
+    renderPopup('划词翻译', message, '', true);
+});
+
 ipcRenderer.on('ocr-loading', () => { 
     renderPopup("🔍", `<div style="text-align:center;padding:40px;color:#999;font-size:14px;">正在提取文字...</div>`, "", false); 
 });
@@ -123,13 +134,13 @@ ipcRenderer.on('start-translation', async (event, text) => {
         return;
     }
 
-    const mode = engine === 'xiaomi' ? (config.mimoCodeModeType || 'always') : (config.codeModeType || 'always');
-    const enableExplain = engine === 'xiaomi' ? config.mimoEnableCodeExplain : config.enableCodeExplain;
-    let engineName = engine === 'xiaomi' ? 'Xiaomi' : (engine === 'deepseek' ? 'DeepSeek' : 'Google');
+    const mode = engine === 'custom' ? config.customMode || 'always' : engine === 'xiaomi' ? (config.mimoCodeModeType || 'always') : (config.codeModeType || 'always');
+    const enableExplain = engine === 'custom' ? config.customExplain !== false : engine === 'xiaomi' ? config.mimoEnableCodeExplain : config.enableCodeExplain;
+    let engineName = engine === 'custom' ? '自定义模型' : engine === 'xiaomi' ? 'Xiaomi' : (engine === 'deepseek' ? 'DeepSeek' : 'Google');
     
     // 显示 Loading
     renderPopup(isSentence ? "Translating..." : "Searching...", 
-        `<div style="color:#999;font-size:13px;padding:30px 0;text-align:center;">正在使用 ${engineName} 思考...</div>`, "", isSentence);
+        `<div style="color:#999;font-size:13px;padding:30px 0;text-align:center;">${engineName} 正在翻译…</div>`, "", isSentence);
 
     if (isSentence) {
         // --- 长句翻译模式 ---
@@ -179,6 +190,14 @@ ipcRenderer.on('start-translation', async (event, text) => {
             // 👆👆👆 升级结束 👆👆👆
 
             try {
+                if (engine === 'custom') {
+                    if (mode === 'always' && !enableExplain) {
+                        prompt = '仅翻译为' + targetLangName + '，不添加解释，保留代码结构。材料如下：\n' + processedText;
+                    }
+                    const result = await customApi.complete(config, prompt + '\n请用纯文本作答。');
+                    renderSentenceResult(processedText, result, false, true);
+                    return;
+                }
                 const response = await fetch(url, {
                     method: "POST",
                     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
@@ -209,7 +228,7 @@ ipcRenderer.on('start-translation', async (event, text) => {
                     }
                 }
             } catch (err) {
-                renderSentenceResult(processedText, "❌ 翻译出错: " + err.message, false);
+                renderSentenceResult(processedText, "❌ 翻译出错: " + err.message, false, engine === 'custom');
             }
         }
     } 
@@ -220,7 +239,9 @@ ipcRenderer.on('start-translation', async (event, text) => {
         const db = readDb();
         
         let history = db[lowerWord];
-        if (history && history.general) {
+        const customSource = engine === 'custom' ? require('crypto').createHash('sha256')
+            .update(JSON.stringify([config.customUrl, config.customModel, mode])).digest('hex') : undefined;
+        if (history && history.general && history.customSource === customSource) {
             history.count++; 
             history.lastTime = Date.now();
             db[lowerWord] = history; 
@@ -239,22 +260,34 @@ ipcRenderer.on('start-translation', async (event, text) => {
             if (raw.startsWith('❌')) { renderPopup(cleanText, `<div style="color:#ff5252">${raw}</div>`, "", false); return; }
             parsedData = parseDeepSeekResult(raw); 
         } else {
-            const dsRaw = await translateWord(cleanText, config.apiKey, mode, targetLangName);
-            if (dsRaw.startsWith('❌')) { renderPopup(cleanText, `<div style="color:#ff5252">${dsRaw}</div>`, "", false); return; }
-            parsedData = parseDeepSeekResult(dsRaw);
+            if (engine === 'custom') {
+                try {
+                    const raw = await customApi.complete(config, wordPrompt(cleanText, mode, targetLangName));
+                    const parsed = parseDeepSeekResult(raw);
+                    for (const field of ['general','coding','phonetic']) parsedData[field] = escapeText(parsed[field]);
+                } catch (error) {
+                    renderPopup(escapeText(cleanText), escapeText(error.message), '', false);
+                    return;
+                }
+            } else {
+                const dsRaw = await callDeepSeek(wordPrompt(cleanText, mode, targetLangName), config.apiKey);
+                if (dsRaw.startsWith('❌')) { renderPopup(cleanText, `<div style="color:#ff5252">${dsRaw}</div>`, "", false); return; }
+                parsedData = parseDeepSeekResult(dsRaw);
+            }
         }
 
         const { general, coding, phonetic } = parsedData;
-        db[lowerWord] = { count: 1, lastTime: Date.now(), general, coding, phonetic };
+        const count = (history?.count || 0) + 1;
+        db[lowerWord] = { count, lastTime: Date.now(), general, coding, phonetic, customSource };
         saveDb(db);
         ipcRenderer.send('data-updated');
-        renderFinal(cleanText, general, coding, phonetic, 1, false, engine);
+        renderFinal(cleanText, general, coding, phonetic, count, false, engine);
     }
 });
 
 // --- 辅助函数 ---
 
-async function translateWord(text, key, mode, targetLangName = "中文") {
+function wordPrompt(text, mode, targetLangName = "中文") {
     let prompt = "";
     if (mode === 'always') {
         prompt = `解释单词 "${text}"。必须包含编程含义。严格按格式输出：\n[音标]\n::通用:: [${targetLangName}含义]\n::编程:: [编程含义]`;
@@ -265,7 +298,7 @@ async function translateWord(text, key, mode, targetLangName = "中文") {
 ::通用:: [${targetLangName}含义]
 ::编程:: [编程含义]`;
     }
-    return await callDeepSeek(prompt, key);
+    return prompt;
 }
 
 async function callXiaomiMimoWord(text, config, mode, targetLangName = "中文") {
@@ -313,7 +346,7 @@ function parseDeepSeekResult(raw) {
     const codMatch = clean.match(/::编程::\s*([\s\S]*?)(?=$)/);
     let gen = genMatch ? genMatch[1].trim() : (clean || "解析失败");
     let cod = codMatch ? codMatch[1].trim() : "无";
-    gen = gen.replace(/\[.*?\]/g, "").trim();
+    gen = gen.replace(/^\[([\s\S]*)\]$/, '$1').trim();
     return { general: gen, coding: cod, phonetic };
 }
 
@@ -347,7 +380,7 @@ function parseGoogleResult(json, originalText) {
     } catch (e) { return { general: "解析错误", coding: "无", phonetic: "" }; }
 }
 
-function renderSentenceResult(origin, trans, isCodeExplainForce) {
+function renderSentenceResult(origin, trans, isCodeExplainForce, plain = false) {
     let htmlContent = "";
     let displayTrans = trans;
     let isTech = isCodeExplainForce;
@@ -372,7 +405,8 @@ function renderSentenceResult(origin, trans, isCodeExplainForce) {
     }
 
     try {
-        if (typeof marked !== 'undefined') {
+        if (plain) htmlContent = escapeText(displayTrans).replaceAll('\n', '<br>');
+        else if (typeof marked !== 'undefined') {
             marked.setOptions({ breaks: true, gfm: true });
             htmlContent = marked.parse(displayTrans);
         } else {
@@ -405,7 +439,7 @@ function adjustWindowHeight() {
         const footer = document.querySelector('.ds-footer');
         const content = document.querySelector('.ds-content');
         if(header && footer && content) {
-            const total = header.offsetHeight + content.scrollHeight + footer.offsetHeight + 40; 
+            const total = header.offsetHeight + content.scrollHeight + footer.offsetHeight + 22;
             ipcRenderer.send('resize-main-window', Math.min(total, 650)); 
         }
     }, 10);
@@ -429,12 +463,11 @@ function renderFinal(word, gen, cod, pho, count, cache, engine) {
     }
     
     let engineLabel = "Google";
-    let badgeColor = "#aaa";
-    if (engine === 'deepseek') { engineLabel = "DeepSeek V3"; badgeColor = "#2196F3"; }
-    else if (engine === 'xiaomi') { engineLabel = "Xiaomi MIMO"; badgeColor = "#ff6700"; } 
-
-    let sourceBadge = `<span style="font-size:10px; color:${badgeColor}; border:1px solid ${badgeColor}33; padding:1px 4px; border-radius:3px; margin-right:5px;">${engineLabel}</span>`;
-    let countHtml = count > 1 ? ` · 复习 ${count} 次` : ` · 首次查询`;
+    if (engine === 'custom') engineLabel = '自定义';
+    else if (engine === 'deepseek') engineLabel = 'DeepSeek';
+    else if (engine === 'xiaomi') engineLabel = 'Xiaomi MiMo';
+    const sourceBadge = '<b>' + engineLabel + '</b>';
+    let countHtml = count > 1 ? ` · 查询 ${count} 次` : ` · 首次查询`;
     renderPopup(word, html, pho, false, sourceBadge + countHtml);
 }
 
@@ -449,7 +482,7 @@ function renderPopup(title, content, phonetic, isSentence, footerText = "") {
         <div class="ds-header">
             <div class="header-top-row">
                 <div class="${titleClass}" title="${title}">${title}</div>
-                <div id="${speakBtnId}" class="icon-btn" title="朗读">🔊</div>
+                <button id="${speakBtnId}" class="icon-btn" title="朗读"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg></button>
             </div>
             ${phoneticHtml}
         </div>
@@ -457,12 +490,12 @@ function renderPopup(title, content, phonetic, isSentence, footerText = "") {
         <div class="ds-content">${content}</div>
         
         <div class="ds-footer">
-            <div class="footer-left">${footerText}</div>
+            <div class="footer-left">${footerText || 'AI 翻译'}</div>
             <div class="footer-icons">
-                <div id="pin-btn" class="${pinClass}" title="${isPinned ? '取消固定' : '固定窗口'}">📌</div>
-                <div id="settings-btn" class="icon-btn" title="设置">⚙️</div>
-                <div id="stats-btn" class="icon-btn" title="复习本">📊</div>
-                <div id="close-btn" class="icon-btn icon-close" title="关闭">✕</div>
+                <button id="pin-btn" class="${pinClass}" title="${isPinned ? '取消固定' : '固定窗口'}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h10l-1 8 3 3v1H5v-1l3-3z M12 15v6"/></svg></button>
+                <button id="settings-btn" class="icon-btn" title="设置"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h5m4 0h7M4 17h9m4 0h3 M13 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg></button>
+                <button id="stats-btn" class="icon-btn" title="复习本"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg></button>
+                <button id="close-btn" class="icon-btn icon-close" title="关闭"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></button>
             </div>
         </div>
     </div>`;
@@ -473,7 +506,7 @@ function renderPopup(title, content, phonetic, isSentence, footerText = "") {
     
     document.getElementById('pin-btn').addEventListener('click', (e) => {
         isPinned = !isPinned; 
-        const btn = e.target;
+        const btn = e.currentTarget;
         if (isPinned) { btn.classList.add('pinned'); btn.title = "取消固定"; } else { btn.classList.remove('pinned'); btn.title = "固定窗口"; }
         ipcRenderer.send('toggle-pin', isPinned);
     });
@@ -490,7 +523,7 @@ function renderPopup(title, content, phonetic, isSentence, footerText = "") {
         const footer = document.querySelector('.ds-footer');
         const content = document.querySelector('.ds-content');
         if(header && footer && content) {
-            const total = header.offsetHeight + content.scrollHeight + footer.offsetHeight + 50; 
+            const total = header.offsetHeight + content.scrollHeight + footer.offsetHeight + 22;
             const MAX_HEIGHT = 650; 
             const finalHeight = Math.min(total, MAX_HEIGHT);
             ipcRenderer.send('resize-main-window', finalHeight); 

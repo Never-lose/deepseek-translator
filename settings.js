@@ -55,6 +55,44 @@ const cardXiaomi = document.getElementById('card-xiaomi');
 const deepseekSettings = document.getElementById('deepseek-settings');
 const xiaomiSettings = document.getElementById('xiaomi-settings');
 
+const customApi = require('./custom-api');
+const customFields = ['customUrl','customModel','customKey','customMode'].map(id => document.getElementById(id));
+const explainCustom = document.getElementById('customExplain');
+const testCustom = document.getElementById('testCustom');
+const customStatus = document.getElementById('customStatus');
+
+function readCustom() {
+    const data = Object.fromEntries(customFields.map(el => [el.id, el.value.trim()]));
+    data.customExplain = explainCustom.checked;
+    return data;
+}
+
+function updateCustom() {
+    document.getElementById('customExplainRow').hidden = document.getElementById('customMode').value === 'smart';
+    customStatus.textContent = '';
+}
+customFields.forEach(el => el.addEventListener('input', updateCustom));
+
+function customError(error) {
+    customStatus.className = 'error';
+    customStatus.textContent = error.message;
+    customStatus.scrollIntoView({ block: 'nearest' });
+}
+
+testCustom.onclick = async () => {
+    const config = readCustom();
+    testCustom.disabled = true;
+    customStatus.className = '';
+    customStatus.textContent = '正在连接…';
+    const unchanged = () => JSON.stringify(config) === JSON.stringify(readCustom());
+    try {
+        await customApi.complete(config, 'Reply with OK only.');
+        if (unchanged()) customStatus.textContent = '连接成功';
+    } catch (error) {
+        if (unchanged()) customError(error);
+    } finally { testCustom.disabled = false; }
+};
+
 let currentEngine = "google";
 
 // --- 配置加载与回显 ---
@@ -71,6 +109,9 @@ function loadConfig() {
 function initSettings() {
     const config = loadConfig();
     
+    for (const el of customFields) el.value = config[el.id] || (el.id === 'customMode' ? 'always' : '');
+    explainCustom.checked = config.customExplain !== false;
+    updateCustom();
     // 1. 基础信息回显
     if(apiKeyInput) apiKeyInput.value = config.apiKey || "";
     if(mimoKeyInput) mimoKeyInput.value = config.mimoKey || "";
@@ -164,6 +205,8 @@ if(themeSelect) {
 
 window.selectEngine = function(engine) {
     currentEngine = engine;
+    document.getElementById('card-custom').classList.toggle('active', engine === 'custom');
+    document.getElementById('custom-settings').classList.toggle('visible', engine === 'custom');
     [cardGoogle, cardDeepseek, cardXiaomi].forEach(c => { if(c) c.classList.remove('active') });
     [deepseekSettings, xiaomiSettings].forEach(s => { if(s) s.classList.remove('visible') });
 
@@ -201,6 +244,7 @@ if(btnSave) {
     btnSave.addEventListener('click', () => {
         const newConfig = {
             ...loadConfig(),
+            ...readCustom(),
             engine: currentEngine,
             apiKey: apiKeyInput ? apiKeyInput.value.trim() : "",
             mimoKey: mimoKeyInput ? mimoKeyInput.value.trim() : "",
@@ -223,6 +267,10 @@ if(btnSave) {
             mimoEnableCodeExplain: miCodeExplainCheckbox ? miCodeExplainCheckbox.checked : true
         };
 
+        if (currentEngine === 'custom') {
+            try { customApi.endpoint(newConfig); }
+            catch (error) { customError(error); return; }
+        }
         try {
             fs.writeFileSync(CONFIG_PATH, JSON.stringify(newConfig, null, 2));
             ipcRenderer.send('settings-updated');
